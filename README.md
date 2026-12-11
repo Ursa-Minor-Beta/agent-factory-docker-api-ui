@@ -105,3 +105,14 @@ For production, ensure you:
 2. Configure MongoDB with authentication (e.g., `mongodb://user:password@host:27017/agent-factory`)
 3. Set `VITE_API_URL` to your production API URL
 4. Consider using a reverse proxy (nginx/traefik) for SSL
+
+## Deploy on Floo
+
+[Floo](https://getfloo.com) runs web apps in production with managed Postgres, sign-in, scheduled jobs, file storage, secrets/env, and logs, all managed through its [MCP server](https://getfloo.com/docs/guides/mcp) and API. Agent Factory can run there as the same two services as the Compose setup, driven by your agent instead of a server you maintain:
+
+1. Connect your agent to the Floo MCP server at `https://api.getfloo.com/mcp` (Streamable HTTP, OAuth or `Authorization: Bearer` with your Floo API key from the `FLOO_KEY` environment variable).
+2. Create an API app from `Dockerfile.back` (listening on port `3000`) and a UI app from `Dockerfile.front` (listening on port `80`), passing `API_VERSION` / `UI_VERSION` as build args as in Compose.
+3. Point the API at an external MongoDB (for example MongoDB Atlas): Floo's managed database is Postgres, so the `with-db` MongoDB container does not carry over. Set `MONGODB_URI` to your authenticated connection string, the same as the external-MongoDB Compose path above.
+4. Set the production environment and secrets on the API app: strong `JWT_SECRET`, `ENCRYPTION_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, plus `ALLOWED_ORIGINS` set to the UI app's public origin and `WEBHOOK_PUBLIC_BASE_URL` set to the API app's public URL. Set `TRUST_PROXY=1`, since the API sits behind Floo's proxy.
+5. Build the UI with `VITE_API_URL` set to the API app's public URL. As with Compose, this is baked in at build time, so rebuild the UI app if the API URL changes.
+6. Open the UI app's URL and sign in with the admin account. Scheduled agent runs and webhooks work as they do under Compose, since both run inside the API service.
